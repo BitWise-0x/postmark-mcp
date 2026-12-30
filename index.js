@@ -1184,21 +1184,30 @@ function registerTools(server) {
 
       // Independent lookups in parallel — each tolerant of failure so a
       // single 404 (e.g., bad messageId) doesn't sink the whole diagnosis.
+      const failures = [];
+      const lookupFailed = (error) => {
+        failures.push(error);
+        return [];
+      };
       const [messages, suppressions, bounces] = await Promise.all([
         messageId
           ? postmarkRequest(`/messages/outbound/${encodeURIComponent(messageId)}/details`)
-              .then(r => [r]).catch(() => [])
+              .then(r => [r]).catch(lookupFailed)
           : postmarkRequest(`/messages/outbound${qs({
               recipient,
               fromdate: windowFrom,
               todate: windowTo,
               count: 5,
-            })}`).then(r => r.Messages || []).catch(() => []),
+            })}`).then(r => r.Messages || []).catch(lookupFailed),
         postmarkRequest(`/message-streams/${encodeURIComponent(stream)}/suppressions/dump${qs({ EmailAddress: recipient })}`)
-          .then(r => r.Suppressions || []).catch(() => []),
+          .then(r => r.Suppressions || []).catch(lookupFailed),
         postmarkRequest(`/bounces${qs({ emailFilter: recipient, count: 10 })}`)
-          .then(r => r.Bounces || []).catch(() => []),
+          .then(r => r.Bounces || []).catch(lookupFailed),
       ]);
+
+      // Nothing could be looked up (missing or rejected token): an empty
+      // diagnosis would read as "not suppressed, no bounces".
+      if (failures.length === 3) throw failures[0];
 
       // Promote the most recent search hit to full details so we have events
       let latest = null;

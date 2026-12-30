@@ -101,7 +101,7 @@ Server token selection for server-scoped tools follows this order:
 2. `POSTMARK_SERVER_TOKEN`, if set.
 3. The server named by `POSTMARK_DEFAULT_SERVER`, resolved through the account token at startup.
 
-If none of these yields a token, server-scoped tools return an error asking for a `server` argument or a default; account tools are unaffected.
+If none of these is set, server-scoped tools return an error asking for a `server` argument or a default. Account tools are unaffected. A `POSTMARK_DEFAULT_SERVER` that matches no server stops startup with an error.
 
 The account and server tokens are distinct Postmark credential types and are not interchangeable. Server API tokens are resolved from the account internally and never appear in tool output or logs.
 

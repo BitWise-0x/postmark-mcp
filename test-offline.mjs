@@ -337,6 +337,17 @@ test('account mode: registers the account tools and adds an optional `server` ar
   }
 });
 
+test('account mode: diagnoseDelivery reports a missing server token', async () => {
+  const client = await startServer({ POSTMARK_ACCOUNT_TOKEN: 'POSTMARK_API_TEST', POSTMARK_SERVER_TOKEN: '', POSTMARK_DEFAULT_SERVER: '' });
+  try {
+    const result = await callTool(client, 'diagnoseDelivery', { recipient: 'user@example.com' });
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /No server token available/);
+  } finally {
+    await client.close();
+  }
+});
+
 test('account mode: destructive account tools carry destructiveHint: true', async () => {
   const client = await startServer({ POSTMARK_ACCOUNT_TOKEN: 'POSTMARK_API_TEST', POSTMARK_DEFAULT_SERVER: 'test' });
   try {
